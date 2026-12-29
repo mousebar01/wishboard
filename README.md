@@ -1,0 +1,59 @@
+# WishBoard 许愿板
+
+`#嘉立创EDA AI生态热身赛`
+
+WishBoard 把一份双层板规格编译成原理图、PCB 设计数据和 BOM。连接嘉立创 EDA 专业版后，它会创建可编辑的 `.eprj3` 工程，再重开工程，检查焊盘网络和官方网表是否符合设计。
+
+当前是本地 CLI 原型。`plan` 按关键词选择预设组合，不调用模型，也不修改已有工程。
+
+> **请勿直接投产或接入锂电池。** 检查通过不代表电路功能、充电安全或机械装配已经验证。三个案例的保存后格式检查仍有错误，见[实测限制](docs/verification.md#实测限制)。
+
+## 先跑指示灯案例
+
+安装 [Node.js](https://nodejs.org/) 20 或更高版本，含 npm。进入源码中含 `package.json` 的目录，安装构建依赖并编译 TypeScript（运行时无第三方依赖）：
+
+```bash
+npm ci
+npm run build
+```
+
+离线运行使用随附的几何缓存，不需要启动 EDA。修改 `src/*.ts` 后需重新 `npm run build`；`npm test`、`npm run test:quick` 等脚本会自动先构建。
+
+```bash
+node dist/cli.js compile examples/wish-usb-led/spec.json
+```
+
+终端应显示 `6 parts, 16 wires, 24 tracks, 8 vias` 和 `design.json` 路径。同目录还有 `bom.csv` 与 `route-report.json`，其中 `failures` 应为空。重复运行会新建目录。
+
+## 三个复现案例
+
+| 规格 | 离线运行命令 | 器件数 | 导线数 | PCB 折线数 | 过孔数 |
+|---|---|---:|---:|---:|---:|
+| [USB-C 指示灯](examples/wish-usb-led/spec.json) | `node dist/cli.js compile examples/wish-usb-led/spec.json` | 6 | 16 | 24 | 8 |
+| [TP4056 充电板](examples/wish-usb-charger/spec.json) | `node dist/cli.js compile examples/wish-usb-charger/spec.json` | 10 | 30 | 40 | 12 |
+| [555 呼吸灯练习](examples/wish-555-breath/spec.json) | `node dist/cli.js compile examples/wish-555-breath/spec.json` | 19 | 54 | 71 | 19 |
+
+`npm run test:quick` 一次运行三例。要生成实际工程，先[连接客户端](examples/README.md#连接客户端)，再运行 `npm run test:live`。预期三例 PCB 违规和原理图错误均为 0。555 案例另有 1 条原理图警告，其他两例无警告。
+
+## 目标验收表
+
+以下是本版拟验收范围，不代表官方已核准立项。`npm test` 会先编译 TypeScript，再运行本地回归测试。
+
+| 编号 | 任务 | 复现入口 | 判据 |
+|---|---|---|---|
+| T1 | 将愿望转成规格 | `node dist/cli.js plan "USB-C 红色 LED 指示灯"` | 输出电源和指示灯两个功能块 |
+| T2 | 生成设计与 BOM | `npm run test:quick` | 三例无路由失败，BOM 数量合计与器件数一致 |
+| T3 | 写入并重开工程 | `npm run test:live` | 骨架检查通过，两次保存均返回布尔 true，重开后文档 ID 匹配 |
+| T4 | 对照设计检查工程 | [读取现场报告](docs/verification.md) | 五项回读通过，官方 PCB 违规和原理图错误为 0，警告单列 |
+| T5 | 拒绝误写与缺测 | `npm test` | 非空目标目录、器件名错配、不完整检查结果均不能通过对应检查 |
+
+异常示例：`node dist/cli.js plan "做一个会飞的机器人"` 应提示无法识别并返回 2。已识别关键词不代表其他条件也被理解。
+
+## 按任务查阅
+
+- [从一句愿望生成工程、复现单例](examples/README.md)
+- [修改 WishSpec、查参数与单位](docs/blocks.md)
+- [解读证据、排查验收失败](docs/verification.md)
+- [了解设计数据如何写入 EDA](docs/architecture.md)
+- [核对参赛材料和演示要求](docs/contest.md)
+- [MIT 许可](LICENSE)

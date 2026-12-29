@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "0.1",
+  "name": "wish-555-breath",
+  "title": "锂电池供电的 555 呼吸灯板（Type-C 充电）",
+  "wish": "锂电池供电的 555 呼吸灯板，要能 Type-C 充电",
+  "requirements": {
+    "power": {
+      "input": "USB-C 5V",
+      "battery": "1S Li-ion 3.7V",
+      "chargeCurrentMa": 500
+    },
+    "functions": [
+      "type-c-charge",
+      "555-astable-breath-led"
+    ],
+    "mechanical": {
+      "widthMm": 71,
+      "heightMm": 43,
+      "layers": 2
+    },
+    "constraints": {
+      "minClearanceMil": 8,
+      "minTrackMil": 8
+    }
+  },
+  "board": {
+    "width": 2800,
+    "height": 1700,
+    "layers": 2
+  },
+  "rules": {
+    "clearance": 8,
+    "trackWidth": 10,
+    "edgeClearance": 12,
+    "minDrill": 12,
+    "minRing": 4,
+    "minAngle": 45
+  },
+  "blocks": [
+    {
+      "id": "usb_c",
+      "type": "usb-c-power",
+      "origin": [
+        280,
+        900
+      ],
+      "params": {
+        "bulkCap": "10uF",
+        "ccResistor": "5.1k"
+      }
+    },
+    {
+      "id": "charger",
+      "type": "li-ion-charger",
+      "origin": [
+        1200,
+        1100
+      ],
+      "params": {
+        "chargeCurrentMa": 500,
+        "batCap": "10uF"
+      }
+    },
+    {
+      "id": "breath",
+      "type": "ne555-astable-led",
+      "origin": [
+        2050,
+        1100
+      ],
+      "params": {
+        "r1": "100k",
+        "r2": "100k",
+        "cTiming": "10uF",
+        "ledSeries": "1k",
+        "smoothCap": "100uF",
+        "ctrlCap": "10nF",
+        "decoupling": "100nF"
+      }
+    }
+  ],
+  "locks": [
+    {
+      "id": "usb-edge",
+      "kind": "interface",
+      "target": "USB-C receptacle on left edge",
+      "rule": "keep receptacle orientation/edge unless user asks to change enclosure"
+    },
+    {
+      "id": "board-outline",
+      "kind": "mechanical",
+      "target": "board outline",
+      "rule": "changes to the outline require explicit user request"
+    },
+    {
+      "id": "battery-connector",
+      "kind": "interface",
+      "target": "J2 battery connector",
+      "rule": "keep battery connector on an accessible board edge"
+    }
+  ],
+  "acceptance": [
+    "USB-C 5V input with 5.1k CC1/CC2 pulldowns",
+    "TP4056 charges a 1S Li-ion battery at about 500 mA with charge-status LED",
+    "NE555 astable at about 0.48 Hz drives the LED through an RC smoothing network",
+    "All required nets routed, local DRC 0 errors, official client DRC passes",
+    "Saved and reopened project matches generated design"
+  ]
+}

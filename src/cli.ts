@@ -1,0 +1,192 @@
+#!/usr/bin/env node
+import path from 'node:path';
+import fs from 'node:fs';
+import { compileDesign, expandSpec } from './compiler.js';
+import { normalizeSpec } from './spec.js';
+import { buildFromSpec, loadGeometry } from './build.js';
+import { refreshLibrary } from './library.js';
+import { specFromWish } from './wish.js';
+import { ROOT, readJson } from './util.js';
+
+const HELP = `wishboard — 许愿式硬件开发 CLI
+
+用法:
+  wishboard plan "<一句愿望>" [--out <spec.json>] [--name <name>]
+      将受支持的愿望文本映射为 WishSpec（规则化规划，不依赖 LLM；Agent 也可直接写 WishSpec）
+  wishboard compile <spec.json> [--out <dir>]
+      将 WishSpec 编译为显式设计数据 design.json（原理图 + PCB + 走线），离线验证
+  wishboard build <spec.json> [--out <dir>]
+      编译并通过官方 lceda-pro CLI 在 .eprj3 工程中落盘、保存、重开回读、DRC/网表验收
+  wishboard inspect <spec.json>
+      校验 WishSpec 并打印展开后的器件/网络摘要
+  wishboard lib refresh
+      通过官方库 API 重新解析系统库器件并刷新 src/geometry-cache.json
+  wishboard demo [--spec <spec.json>] [--out <dir>] [--live]
+      演示最小闭环（默认离线编译，--live 走官方客户端全链路）
+  wishboard --help
+
+当前支持的功能块:
+  usb-c-power, li-ion-charger, ne555-astable-led, usb-led-indicator
+`;
+
+function parseArgs(argv: string[]) {
+  const args = [...argv];
+  const cmd = args.shift() ?? '';
+  const flags: { live?: boolean; out?: string; spec?: string; name?: string } = {};
+  const pos: string[] = [];
+  const allowed = new Map([
+    ['plan', ['--out', '--name']],
+    ['compile', ['--out']],
+    ['build', ['--out']],
+    ['demo', ['--spec', '--out', '--live']],
+  ]).get(cmd) ?? [];
+  while (args.length) {
+    const a = args.shift() ?? '';
+    if (!a.startsWith('-')) {
+      if (!a.trim() || pos.length || !['plan', 'compile', 'build', 'inspect', 'lib'].includes(cmd)) {
+        throw new Error(`无效位置参数: ${a}`);
+      }
+      pos.push(a);
+      continue;
+    }
+    if (!allowed.includes(a)) throw new Error(`${cmd} 不支持参数: ${a}`);
+    const key = a.slice(2);
+    if (Object.hasOwn(flags, key)) throw new Error(`重复参数: ${a}`);
+    if (a === '--live') flags.live = true;
+    else {
+      const value = args.shift();
+      if (!value?.trim() || value.startsWith('-')) throw new Error(`${a} 缺少参数值`);
+      if (key === 'name' || key === 'spec' || key === 'out') flags[key] = value;
+    }
+  }
+  return { cmd, flags, pos };
+}
+
+function defaultOut(specFile: string) {
+  const root = path.resolve(path.dirname(specFile), 'out');
+  fs.mkdirSync(root, { recursive: true });
+  return fs.mkdtempSync(path.join(root, 'run-'));
+}
+
+async function main() {
+  let parsed;
+  try { parsed = parseArgs(process.argv.slice(2)); }
+  catch (err) { console.error(err instanceof Error ? err.message : String(err)); return 2; }
+  const { cmd, flags, pos } = parsed;
+  if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') { console.log(HELP); return 0; }
+  if (cmd === 'lib' && pos[0] === 'refresh') {
+    const r = refreshLibrary();
+    console.log(`library refreshed: ${r.count} parts → ${r.cachePath}${Object.keys(r.cutouts).length ? ` (cutouts: ${JSON.stringify(r.cutouts)})` : ''}`);
+    return 0;
+  }
+  if (cmd === 'plan') {
+    if (!pos[0]) { console.error('缺少 "<愿望>"'); return 2; }
+    let spec;
+    try { spec = specFromWish(pos[0], { name: flags.name }); }
+    catch (e) {
+      if (e instanceof Error && 'code' in e && e.code === 'WISH_UNSUPPORTED') { console.error(e.message); return 2; }
+      throw e;
+    }
+    if (flags.out) {
+      const file = path.resolve(flags.out);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      try { fs.writeFileSync(file, JSON.stringify(spec, null, 2) + '\n', { flag: 'wx' }); }
+      catch (err) {
+        if (!(err instanceof Error) || !('code' in err) || err.code !== 'EEXIST') throw err;
+        console.error(`输出文件已存在，拒绝覆盖: ${file}`);
+        return 1;
+      }
+      console.log(`WishSpec → ${file}`);
+    } else {
+      console.log(JSON.stringify(spec, null, 2));
+    }
+    return 0;
+  }
+  if (cmd === 'demo') {
+    const geometry = loadGeometry();
+    const specFile = flags.spec ? path.resolve(flags.spec) : path.join(ROOT, 'examples/wish-555-breath/spec.json');
+    const outDir = path.resolve(flags.out || defaultOut(specFile));
+    if (flags.live) {
+      const { report } = buildFromSpec(specFile, outDir, { geometry });
+      console.log(`demo live: status=${report.status} level=${report.verification.level} report=${path.join(outDir, 'build-report.json')}`);
+      return report.status === 'passed' ? 0 : 1;
+    }
+    const r = compileDesign(readJson(specFile), outDir, { geometry });
+    console.log(`demo offline: ${outDir} — ${r.design.parts.length} parts, ${r.design.sch.wires.length} wires, ${r.design.pcb.tracks.length} tracks, ${r.design.pcb.vias.length} vias, route failures=${r.route.failures.length}`);
+    return r.route.failures.length ? 1 : 0;
+  }
+  if (!['compile', 'build', 'inspect'].includes(cmd)) {
+    console.error(`未知命令: ${cmd}\n\n${HELP}`); return 2;
+  }
+  if (!pos[0]) { console.error('缺少 <spec.json>'); return 2; }
+  const specFile = path.resolve(pos[0]);
+  const raw = readJson(specFile);
+  const spec = normalizeSpec(raw);
+  if (cmd === 'inspect') {
+    const ex = expandSpec(raw);
+    const nets = new Map<string, string[]>();
+    for (const p of ex.parts) for (const [pin, net] of Object.entries(p.pins)) {
+      if (/^(NC|DNC\d*|N\/C)$/i.test(net)) continue;
+      if (!nets.has(net)) nets.set(net, []);
+      nets.get(net)?.push(`${p.id}.${pin}`);
+    }
+    console.log(JSON.stringify({
+      name: spec.name, title: spec.title, wish: spec.wish,
+      board: spec.board, blocks: spec.blocks,
+      parts: ex.parts.map(p => ({ id: p.id, lcsc: p.lcsc, device: p.device, value: p.value, pins: p.pins })),
+      nets: Object.fromEntries(nets.entries()),
+      formulas: ex.formulas,
+    }, null, 2));
+    return 0;
+  }
+
+  const geometry = loadGeometry();
+  const outDir = path.resolve(flags.out || defaultOut(specFile));
+  if (cmd === 'compile') {
+    const r = compileDesign(raw, outDir, { geometry });
+    console.log(`compiled ${spec.name}: ${r.design.parts.length} parts, ${r.design.sch.wires.length} wires, ${r.design.pcb.tracks.length} tracks, ${r.design.pcb.vias.length} vias → ${path.join(outDir, 'design.json')}`);
+    if (r.route.failures.length) {
+      console.error(`routing failures: ${JSON.stringify(r.route.failures)}`);
+      return 1;
+    }
+    return 0;
+  }
+
+  if (cmd === 'build') {
+    const { report } = buildFromSpec(specFile, outDir, { geometry });
+    const p2 = report.stages.pcb;
+    const p3 = report.stages.reload;
+    console.log(`built ${spec.name}: status=${report.status} (${report.verification.level}) parts=${report.stages.schematic.placed.length} wires=${report.stages.schematic.wires.filter(w=>w.ok).length} tracks=${p2.tracks.created} vias=${p2.vias.created} pcbDrcErrors=${report.checks.pcbDrc.count} schDrcErrors=${report.checks.schDrc.errors} schDrcWarnings=${report.checks.schDrc.warnings}`);
+    if (report.failedStages.length) {
+      console.error(`failed stages: ${report.failedStages.join(', ')}`);
+      console.error(JSON.stringify({
+        schematicErrors: report.stages.schematic.errors.slice(0, 5),
+        missing: p2.missing.slice(0, 5),
+        trackErrors: p2.tracks.errors.slice(0, 5),
+        viaErrors: p2.vias.errors.slice(0, 5),
+        pcbDrc: report.checks.pcbDrc.items.slice(0, 3),
+        schDrc: report.checks.schDrc.items.slice(0, 3),
+        readback: report.readback ? {
+          components: report.readback.components.mismatches.slice(0, 5),
+          tracks: report.readback.tracks.mismatches.slice(0, 5),
+          vias: report.readback.vias.mismatches.slice(0, 5),
+          netlist: report.readback.netlist.mismatches.slice(0, 5),
+        } : null,
+        reloadErrors: p3 && p3.errors,
+        pcbDrcError: p3 && p3.checks && p3.checks.pcbDrcError,
+        schDrcError: p3 && p3.checks && p3.checks.schDrcError,
+        netlistError: p3 && p3.checks && p3.checks.netlistError,
+      }, null, 2));
+      return 1;
+    }
+    console.log(`project: ${report.projectDir}`);
+    console.log(`report: ${path.join(outDir, 'build-report.json')}`);
+    return 0;
+  }
+  return 0;
+}
+
+main().then(code => { process.exitCode = code; }).catch(err => {
+  console.error(err && err.stack || String(err));
+  process.exitCode = 1;
+});

@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "0.1",
+  "name": "wish-usb-led",
+  "title": "一个 USB-C 供电的红色 LED 指示灯板",
+  "wish": "一个 USB-C 供电的红色 LED 指示灯板",
+  "requirements": {
+    "power": {
+      "input": "USB-C 5V"
+    },
+    "functions": [
+      "type-c-5v-input",
+      "5v-led-indicator"
+    ],
+    "mechanical": {
+      "widthMm": 40.6,
+      "heightMm": 25.4,
+      "layers": 2
+    }
+  },
+  "board": {
+    "width": 1600,
+    "height": 1000,
+    "layers": 2
+  },
+  "rules": {
+    "clearance": 8,
+    "trackWidth": 10,
+    "edgeClearance": 12,
+    "minDrill": 12,
+    "minRing": 4,
+    "minAngle": 45
+  },
+  "blocks": [
+    {
+      "id": "usb_c",
+      "type": "usb-c-power",
+      "params": {
+        "bulkCap": "10uF",
+        "ccResistor": "5.1k"
+      },
+      "origin": [
+        350,
+        500
+      ]
+    },
+    {
+      "id": "usb_led_indicator",
+      "type": "usb-led-indicator",
+      "params": {
+        "ledSeries": "1k"
+      },
+      "origin": [
+        950,
+        500
+      ]
+    }
+  ],
+  "locks": [
+    {
+      "id": "usb-edge",
+      "kind": "interface",
+      "target": "USB-C receptacle on left edge",
+      "rule": "keep receptacle orientation/edge unless user asks to change enclosure"
+    },
+    {
+      "id": "board-outline",
+      "kind": "mechanical",
+      "target": "board outline",
+      "rule": "changes to the outline require explicit user request"
+    }
+  ],
+  "acceptance": [
+    "All required nets routed, local checks and official client DRC 0 errors",
+    "Saved and reopened project matches generated design (components, pad nets, vias, netlist)"
+  ]
+}

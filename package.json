@@ -1,0 +1,25 @@
+{
+  "name": "wishboard",
+  "version": "0.1.0",
+  "description": "许愿式硬件开发：从一句产品愿望生成可编辑、可验证、可改版的 嘉立创 EDA 专业版 (.eprj3) 工程",
+  "type": "module",
+  "bin": {
+    "wishboard": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.tests.json",
+    "test": "npm run build && node --test dist-tests/*.test.js",
+    "test:quick": "npm run build && node dist-tests/run-cases.js --offline",
+    "test:live": "npm run build && node dist-tests/run-cases.js --live",
+    "lib:refresh": "npm run build && node dist/cli.js lib refresh",
+    "demo": "npm run build && node dist/cli.js demo"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "5.9"
+  }
+}

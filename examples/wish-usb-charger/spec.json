@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "0.1",
+  "name": "wish-usb-charger",
+  "title": "Type-C 给单节锂电池充电的 TP4056 充电板",
+  "wish": "Type-C 给单节锂电池充电的 TP4056 充电板",
+  "requirements": {
+    "power": {
+      "input": "USB-C 5V",
+      "battery": "1S Li-ion 3.7V",
+      "chargeCurrentMa": 500
+    },
+    "functions": [
+      "type-c-5v-input",
+      "1s-li-ion-charge"
+    ],
+    "mechanical": {
+      "widthMm": 55.9,
+      "heightMm": 35.6,
+      "layers": 2
+    }
+  },
+  "board": {
+    "width": 2200,
+    "height": 1400,
+    "layers": 2
+  },
+  "rules": {
+    "clearance": 8,
+    "trackWidth": 10,
+    "edgeClearance": 12,
+    "minDrill": 12,
+    "minRing": 4,
+    "minAngle": 45
+  },
+  "blocks": [
+    {
+      "id": "usb_c",
+      "type": "usb-c-power",
+      "params": {
+        "bulkCap": "10uF",
+        "ccResistor": "5.1k"
+      },
+      "origin": [
+        350,
+        700
+      ]
+    },
+    {
+      "id": "li_ion_charger",
+      "type": "li-ion-charger",
+      "params": {
+        "chargeCurrentMa": 500,
+        "batCap": "10uF"
+      },
+      "origin": [
+        1200,
+        1000
+      ]
+    }
+  ],
+  "locks": [
+    {
+      "id": "usb-edge",
+      "kind": "interface",
+      "target": "USB-C receptacle on left edge",
+      "rule": "keep receptacle orientation/edge unless user asks to change enclosure"
+    },
+    {
+      "id": "board-outline",
+      "kind": "mechanical",
+      "target": "board outline",
+      "rule": "changes to the outline require explicit user request"
+    }
+  ],
+  "acceptance": [
+    "All required nets routed, local checks and official client DRC 0 errors",
+    "Saved and reopened project matches generated design (components, pad nets, vias, netlist)"
+  ]
+}
