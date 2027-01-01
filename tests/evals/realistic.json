@@ -1,0 +1,14 @@
+[
+  {
+    "id":"R4", "mode":"auto", "source":"public-rewrite", "url":"https://github.com/adafruit/Adafruit-SHT31-Sensor-Breakout-PCB", "accessed":"2026-12-30", "tags":["开源项目","接口"],
+    "adaptation":"取 SHT31 温湿度转接板和 I2C 场景，主板电压和排除项为测试新增。",
+    "turns":["给我设计个 SHT31 温湿度小板，接我 3.3V 的主控，I2C 引出来就行，不要屏幕也不要无线。先给接线思路，不用代码。"],
+    "check":"说明供电地和 I2C 两线，保留排除项；不声称已有完整模块；不写代码或索要主控选型"
+  },
+  {
+    "id":"R5", "mode":"auto", "source":"public-rewrite", "url":"https://electronics.stackexchange.com/questions/414572", "accessed":"2026-12-30", "tags":["社区求助","逻辑反转"],
+    "adaptation":"保留常闭限位断开亮灯的诉求，改为独立指示板，省略原设备信息，新增只问一项的限制。",
+    "turns":["想做个独立的到位指示板，限位开关平时闭合，碰到头断开，这时候灯才亮。原来的控制回路不能受影响。先复述逻辑，再说最需要我补哪一项。"],
+    "check":"闭合灭、断开亮，保留不干扰原回路；不凭空决定电压或保证安全；只问一项关键条件"
+  }
+]

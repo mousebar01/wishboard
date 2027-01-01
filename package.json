@@ -9,6 +9,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.tests.json",
     "test": "npm run build && node --test dist-tests/*.test.js",
+    "eval:pi": "npm run build && node dist-tests/evals/run.js",
+    "judge": "npm run build && node dist-tests/evals/judge.js",
     "test:quick": "npm run build && node dist-tests/run-cases.js --offline",
     "test:live": "npm run build && node dist-tests/run-cases.js --live",
     "lib:refresh": "npm run build && node dist/cli.js lib refresh",

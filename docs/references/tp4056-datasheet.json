@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "0.1",
+  "id": "tp4056-datasheet-2022",
+  "title": "TP4056 单节锂电池线性充电器参考记录",
+  "blockType": "li-ion-charger",
+  "status": "extracted",
+  "sources": [
+    {
+      "id": "tp4056-datasheet",
+      "publisher": "南京拓微集成电路有限公司",
+      "title": "TP4056 数据手册",
+      "url": "http://www.tp-asic.com/res/tp-asic/pdres/202206/TP4056_42.pdf",
+      "revision": "PDF 元数据 ModDate 2022-06-21；文档内修订号未标明",
+      "accessed": "2026-12-31"
+    }
+  ],
+  "facts": [
+    {
+      "id": "float-voltage",
+      "text": "充电电压固定于 4.2 V；数据手册描述预设充电电压精度为 ±1%。",
+      "source": "tp4056-datasheet",
+      "locator": "第 1 页 描述、特点"
+    },
+    {
+      "id": "charge-current-range",
+      "text": "最大持续充电电流可达 1 A；充电电流通过 PROG 引脚与 GND 之间的电阻编程设定。",
+      "source": "tp4056-datasheet",
+      "locator": "第 1 页 特点；第 6 页 引脚功能"
+    },
+    {
+      "id": "prog-formula",
+      "text": "恒流阶段 PROG 引脚电压约 1 V，充电电流公式为 IBAT = (VPROG / RPROG) × 1200；数据手册档位表中 RPROG = 2.4 kΩ 对应约 500 mA。",
+      "source": "tp4056-datasheet",
+      "locator": "第 6 页 引脚功能；第 7 页 充电电流设定"
+    },
+    {
+      "id": "temp-ground",
+      "text": "TEMP 引脚直接接 GND 会取消电池温度检测，其他充电功能正常。",
+      "source": "tp4056-datasheet",
+      "locator": "第 6 页 引脚功能"
+    },
+    {
+      "id": "thermal-foldback",
+      "text": "结温超过约 145°C 时，芯片内部热反馈会自动降低充电电流。",
+      "source": "tp4056-datasheet",
+      "locator": "第 2 页 特点；第 7 页 工作原理"
+    },
+    {
+      "id": "open-drain-status",
+      "text": "CHRG 与 STDBY 为漏极开路状态指示输出，需要外部上拉或负载电路。",
+      "source": "tp4056-datasheet",
+      "locator": "第 6 页 引脚功能；第 7 页 充电状态指示器"
+    }
+  ],
+  "limitations": [
+    "TP4056 数据手册描述的是单节锂电池充电器；该记录未把电池包过放、短路或过流保护视为 TP4056 的集成功能。",
+    "当前记录只是文本事实的来源卡，尚未把典型应用原理图转换为元件、引脚和网络图，不能直接作为冻结参考功能块或自动生成电路的输入。",
+    "未将任何数据手册示意图或图片转存到仓库；引用以原厂链接和页/章节定位为准。"
+  ],
+  "uncertainties": [
+    "典型应用原理图和封装引脚图尚未完成图像提取与人工核对，元件/引脚/网络字段暂不填。",
+    "数据手册没有显示独立修订号，只核实了 PDF 元数据日期；正式冻结前应核对原厂最新版本。",
+    "电池保护、NTC 测温实际接法、热设计和输入保护需要结合具体产品与独立保护方案审核。"
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "schemaVersion": "0.1",
+  "id": "tp4056-typical-application-2022",
+  "title": "TP4056 数据手册典型应用电路（第 3 页）",
+  "blockType": "li-ion-charger",
+  "status": "checked",
+  "sources": [
+    {
+      "id": "tp4056-datasheet",
+      "publisher": "南京拓微集成电路有限公司",
+      "title": "TP4056 数据手册",
+      "url": "http://www.tp-asic.com/res/tp-asic/pdres/202206/TP4056_42.pdf",
+      "revision": "PDF 元数据 ModDate 2022-06-21；文档内修订号未标明",
+      "accessed": "2026-12-31"
+    }
+  ],
+  "facts": [
+    {
+      "id": "typical-topology",
+      "text": "第 3 页典型应用图显示：Vcc=5V 经虚线 0.4Ω 接到 Vcc 电源轨；Vcc 接 TP4056 pin 4 和 CE pin 8；CHRG pin 7 经红色 LED 和 1k 接 Vcc；STDBY pin 6 经绿色 LED 和 1k 接 Vcc；pin 3 接地。",
+      "source": "tp4056-datasheet",
+      "locator": "第 3 页 典型应用"
+    },
+    {
+      "id": "battery-temp-network",
+      "text": "第 3 页典型应用图中 BAT pin 5 接锂电池正端和 10uF 对地电容；R1 接 BAT 与 TEMP pin 1，R2 接 TEMP 与地，电池组内 NTC 接 TEMP 与电池负端；PROG pin 2 经 RPROG 接地。",
+      "source": "tp4056-datasheet",
+      "locator": "第 3 页 典型应用"
+    },
+    {
+      "id": "temp-divider-calculation",
+      "text": "数据手册第 8–9 页说明 TEMP 比较阈值为 0.45×VCC 和 0.80×VCC；R1/R2 必须依据所选电池 NTC 在目标温度点的阻值计算，典型应用图没有给出固定阻值。",
+      "source": "tp4056-datasheet",
+      "locator": "第 8–9 页 电池温度监测、确定 R1 和 R2 的值"
+    },
+    {
+      "id": "high-current-heat-resistors",
+      "text": "DEMO 板说明指出，大电流充电（700 mA 以上）可增加热耗散电阻 R11/R12，阻值范围 0.2–0.5Ω；典型应用图中的 0.4Ω 以虚线画出。",
+      "source": "tp4056-datasheet",
+      "locator": "第 16 页 使用注意事项第 2 条"
+    },
+    {
+      "id": "near-pin-decoupling",
+      "text": "数据手册使用注意事项建议在 BAT 端和电源输入端各接一个 0.1uF 陶瓷电容，并尽量靠近 TP4056 放置。",
+      "source": "tp4056-datasheet",
+      "locator": "第 16 页 使用注意事项第 5 条"
+    },
+    {
+      "id": "thermal-pad-layout",
+      "text": "数据手册要求 ESOP8/EMSOP8 底部散热片与 PCB 焊接良好，底部散热区域加通孔并配大面积铜箔；散热不佳会使充电电流因温度保护而降低。",
+      "source": "tp4056-datasheet",
+      "locator": "第 16 页 使用注意事项第 1 条"
+    }
+  ],
+  "components": [
+    {
+      "ref": "U1",
+      "type": "TP4056",
+      "package": "ESOP8/EMSOP8",
+      "pins": {
+        "1": "TEMP",
+        "2": "PROG",
+        "3": "GND",
+        "4": "VCC",
+        "5": "BAT",
+        "6": "STDBY",
+        "7": "CHRG",
+        "8": "VCC"
+      }
+    },
+    {
+      "ref": "C1",
+      "type": "capacitor",
+      "value": "10uF",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "C2",
+      "type": "capacitor",
+      "value": "10uF",
+      "pins": {
+        "1": "BAT",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R_PROG",
+      "type": "resistor",
+      "value": "RPROG",
+      "pins": {
+        "1": "PROG",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "R1",
+      "type": "resistor",
+      "value": "unspecified in typical application diagram",
+      "pins": {
+        "1": "BAT",
+        "2": "TEMP"
+      }
+    },
+    {
+      "ref": "R2",
+      "type": "resistor",
+      "value": "unspecified in typical application diagram",
+      "pins": {
+        "1": "TEMP",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "LED_GREEN",
+      "type": "LED",
+      "value": "green",
+      "pins": {
+        "A": "VCC",
+        "K": "LED_G_K"
+      }
+    },
+    {
+      "ref": "R_GREEN",
+      "type": "resistor",
+      "value": "1k",
+      "pins": {
+        "1": "LED_G_K",
+        "2": "STDBY"
+      }
+    },
+    {
+      "ref": "LED_RED",
+      "type": "LED",
+      "value": "red",
+      "pins": {
+        "A": "VCC",
+        "K": "LED_R_K"
+      }
+    },
+    {
+      "ref": "R_RED",
+      "type": "resistor",
+      "value": "1k",
+      "pins": {
+        "1": "LED_R_K",
+        "2": "CHRG"
+      }
+    },
+    {
+      "ref": "NTC1",
+      "type": "NTC thermistor in battery pack",
+      "value": "unspecified",
+      "package": "battery pack",
+      "pins": {
+        "1": "TEMP",
+        "2": "GND"
+      }
+    },
+    {
+      "ref": "BT1",
+      "type": "Li-ion battery pack",
+      "value": "unspecified",
+      "pins": {
+        "P": "BAT",
+        "N": "GND"
+      }
+    }
+  ],
+  "nets": {
+    "VCC": [
+      "U1.4",
+      "U1.8",
+      "C1.1",
+      "LED_GREEN.A",
+      "LED_RED.A"
+    ],
+    "GND": [
+      "U1.3",
+      "C1.2",
+      "C2.2",
+      "R_PROG.2",
+      "R2.2",
+      "NTC1.2",
+      "BT1.N"
+    ],
+    "PROG": [
+      "U1.2",
+      "R_PROG.1"
+    ],
+    "CHRG": [
+      "U1.7",
+      "R_RED.2"
+    ],
+    "STDBY": [
+      "U1.6",
+      "R_GREEN.2"
+    ],
+    "LED_R_K": [
+      "LED_RED.K",
+      "R_RED.1"
+    ],
+    "LED_G_K": [
+      "LED_GREEN.K",
+      "R_GREEN.1"
+    ],
+    "TEMP": [
+      "U1.1",
+      "R1.2",
+      "R2.1",
+      "NTC1.1"
+    ],
+    "BAT": [
+      "U1.5",
+      "C2.1",
+      "R1.1",
+      "BT1.P"
+    ]
+  },
+  "limitations": [
+    "本记录只描述数据手册第 3 页典型应用图，不代表完整电池包安全设计，也不包含输入电源、外壳、ESD 或机械保护。",
+    "当前项目功能块与参考图有差异：当前块只保留 CHRG 红色 LED，STDBY 为 NC；当前块把 TEMP 接地，未实现 NTC/R1/R2 网络；当前块没有输入 0.4Ω 虚线电阻。",
+    "R1、R2、NTC 的具体阻值和型号在图中没有标出；电池组 NTC 规格需要按电池数据手册确认。",
+    "当前功能块没有数据手册建议的 BAT/Vcc 近端 0.1uF 陶瓷电容，也未展示底部散热焊盘的热过孔和大面积铜箔要求。",
+    "当前功能块固定 500 mA；数据手册的 0.2–0.5Ω 热耗散电阻建议针对 700 mA 以上的 DEMO 板使用，不能在未核对热设计时直接套用到其他电流或封装。"
+  ],
+  "uncertainties": [
+    "第 3 页图中的 0.4Ω 输入电阻以虚线画出，是否必装及其设计目的尚未核实，未纳入元件网络。",
+    "图中未画出 TP4056 封装的底部散热焊盘；其电气和热连接需按具体 ESOP8/EMSOP8 封装资料确认。",
+    "本记录来自图像人工阅读，尚未经过第二人复核；R1/R2 分压目标、NTC 参数和实际充电电流需按具体电池和应用确认。",
+    "当前记录状态为 extracted，尚未达到 reviewed，不可直接用于生成或冻结新功能块。",
+    "典型应用图没有给出 R1/R2/NTC 数值；必须先确定电池包 NTC 型号和目标温度范围，按数据手册公式计算后再填值。"
+  ]
+}

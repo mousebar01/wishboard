@@ -1,0 +1,106 @@
+{
+  "schemaVersion": "0.1",
+  "id": "usblc6-2-esd-reference",
+  "title": "ST USBLC6-2SC6 低电容 ESD 保护参考记录（DS4260 Rev 7）",
+  "blockType": "usblc6-2-esd",
+  "status": "extracted",
+  "sources": [
+    {
+      "id": "st-usblc6-2",
+      "publisher": "STMicroelectronics",
+      "title": "USBLC6-2 datasheet",
+      "url": "https://www.st.com/resource/en/datasheet/usblc6-2.pdf",
+      "revision": "DS4260 Rev 7 - December 2021",
+      "accessed": "2027-01-01"
+    }
+  ],
+  "facts": [
+    {
+      "id": "device-identification",
+      "text": "USBLC6-2SC6 与 USBLC6-2P6 是用于高速接口 ESD 保护的单片专用器件，适用于 USB 2.0、以太网链路和视频线等接口。",
+      "source": "st-usblc6-2",
+      "locator": "第 1 页 Description"
+    },
+    {
+      "id": "functional-pinout",
+      "text": "第 1 页 Functional diagram (top view) 给出 6 引脚排列：pin 1 为 I/O1，pin 2 为 GND，pin 3 为 I/O2，pin 4 为 I/O2，pin 5 为 VBUS，pin 6 为 I/O1。",
+      "source": "st-usblc6-2",
+      "locator": "第 1 页 Functional diagram (top view)"
+    },
+    {
+      "id": "key-features",
+      "text": "数据手册列出的主要特性包括 2 条数据线保护、保护 VBUS、最大电容 3.5 pF、最大漏电流 150 nA，以及 SOT-666 和 SOT23-6L 封装。",
+      "source": "st-usblc6-2",
+      "locator": "第 1 页 Features"
+    },
+    {
+      "id": "esd-standard-claim-page1",
+      "text": "第 1 页标准符合性部分写明 IEC 61000-4-2 level 4：空气放电 15 kV，接触放电 8 kV。",
+      "source": "st-usblc6-2",
+      "locator": "第 1 页 Complies with the following standards"
+    },
+    {
+      "id": "absolute-ratings-table",
+      "text": "第 2 页 Table 1 将 IEC 61000-4-2 level 4 峰值脉冲电压列为空气放电 15 kV、接触放电 15 kV，并列出 MIL STD883G-Method 3015-7 为 25 kV。",
+      "source": "st-usblc6-2",
+      "locator": "第 2 页 Table 1 Absolute ratings"
+    },
+    {
+      "id": "electrical-characteristics",
+      "text": "第 2 页 Table 2 给出：VRM=5.25 V 时漏电流典型值 10 nA、最大值 150 nA；IR=1 mA 时 VBUS 与 GND 间击穿电压最小 6 V；IF=10 mA 时正向电压典型值 1.1 V；VR=1.65 V 时 I/O-GND 电容典型值 2.5 pF、最大值 3.5 pF，I/O-I/O 电容典型值 1.2 pF、最大值 1.7 pF。",
+      "source": "st-usblc6-2",
+      "locator": "第 2 页 Table 2 Electrical characteristics"
+    },
+    {
+      "id": "capacitance-matching",
+      "text": "第 1 页 Benefits 与第 2 页 Table 2 给出 I/O 到 GND 的电容匹配公差为 0.015 pF，I/O 到 I/O 的电容匹配公差为 0.04 pF。",
+      "source": "st-usblc6-2",
+      "locator": "第 1 页 Benefits；第 2 页 Table 2"
+    },
+    {
+      "id": "target-applications",
+      "text": "第 1 页 Applications 列出该器件用于最高 480 Mb/s 的 USB 2.0 端口、兼容 USB 1.1 低速和全速、10/100 Mb/s 以太网端口、SIM 卡保护、视频线保护和便携式电子设备。",
+      "source": "st-usblc6-2",
+      "locator": "第 1 页 Applications"
+    },
+    {
+      "id": "ordering-information",
+      "text": "第 18 页 Table 6 给出 USBLC6-2SC6 的封装为 SOT23-6L、丝印标记为 UL26；USBLC6-2P6 的封装为 SOT-666、丝印标记为 F。",
+      "source": "st-usblc6-2",
+      "locator": "第 18 页 Table 6 Ordering information"
+    },
+    {
+      "id": "usb2-application-diagram",
+      "text": "第 9 页 Figure 13 是使用 USBLC6-2 的 USB 2.0 端口应用图。图中 USBLC6-2SC6 位于上行设备侧收发器与 USB 连接器之间，参与 VBUS、D+、D- 和 GND 路径的保护；图中还出现上行收发器、USB 连接器、Rpu、SW1/SW2、Rs、下游 Rpd、+5V 电源开关、USBLC6-4SC6 和下行的 USBLC6-2P6。",
+      "source": "st-usblc6-2",
+      "locator": "第 9 页 Section 2.5 Figure 13"
+    },
+    {
+      "id": "mode-switch-table",
+      "text": "第 9 页 Figure 13 下方表格给出模式选择：Low Speed LS 时 SW1 Open、SW2 Closed；Full Speed FS 时 SW1 Closed、SW2 Open；High Speed HS 时 SW1 Closed then open、SW2 Open。",
+      "source": "st-usblc6-2",
+      "locator": "第 9 页 Figure 13 下方 Mode/SW1/SW2 表"
+    },
+    {
+      "id": "layout-proximity-guidance",
+      "text": "第 6 页 Section 2.3 的注记指出，保护器件应尽可能靠近干扰源放置，通常靠近连接器；同一节还要求从数据线到 I/O 引脚、从 VCC 到 VBUS 引脚以及从 GND 平面到 GND 引脚的走线尽可能短，以减小寄生现象造成的过压。",
+      "source": "st-usblc6-2",
+      "locator": "第 6 页 Section 2.3 及 Note"
+    }
+  ],
+  "limitations": [
+    "本记录提取自 USBLC6-2 器件数据手册（DS4260 Rev 7）、第 1 页和第 9 页图像及文本，仅描述器件引脚、额定/电气特性和数据手册给出的应用示例信息。",
+    "该资料是 ESD 保护器件数据手册，不是完整 USB-C 参考设计，也不包含完整 USB-C 连接器、CC 逻辑、VBUS 供电开关、布局文件或 BOM。",
+    "数据手册中的 IEC 61000-4-2 等级是器件级声明，不等于整机或系统的 EMC/ESD 认证，也不构成安全认证。",
+    "第 9 页 Figure 13 是通用 USB 2.0 端口应用示意图，不是可直接投产的完整板级参考设计；图中未给出 Rs、Rpu、Rpd、电容等元件的具体数值或完整连接定义。",
+    "当前资料不足以可靠确定完整的板级元件/网络图，因此本记录未填写 components 和 nets。"
+  ],
+  "uncertainties": [
+    "第 9 页 Figure 13 中 USBLC6-2SC6 的具体引脚到 D+、D-、VBUS、GND 的逐引脚映射在图像中不够清晰，无法可靠确认 I/O1 与 I/O2 分别对应 D+ 还是 D-，因此未生成板级网络。",
+    "第 9 页 Figure 13 同时展示 USBLC6-2SC6、USBLC6-2P6 和 USBLC6-4SC6；目标型号为 USBLC6-2SC6，其他两个器件及整板网络的角色和连接需结合更清晰图纸或官方参考设计确认。",
+    "第 1 页标准符合性写明接触放电 8 kV，而第 2 页 Table 1 写明接触放电 15 kV；两处数值不一致，需以数据手册勘误或厂商确认核实最终适用等级。",
+    "第 9 页 Figure 13 中 Rs、Rpu、Rpd、电源开关及 USB 连接器周边元件缺少具体参数和封装信息，不能据此补造元件值。",
+    "第 11 页 Figure 17（USBLC6-2 PCB layout considerations）的文本转写出现 VBUS 和 CBUS=100nF，但未提供该页图像且连接关系不够明确，未将其纳入事实或网络。",
+    "本记录状态为 extracted，尚未完成结构校验和人工复核，不可直接作为完整 USB-C 参考设计使用。"
+  ]
+}

@@ -4,7 +4,7 @@
 
 WishBoard 把一份双层板规格编译成原理图、PCB 设计数据和 BOM。连接嘉立创 EDA 专业版后，它会创建可编辑的 `.eprj3` 工程，再重开工程，检查焊盘网络和官方网表是否符合设计。
 
-当前是本地 CLI 原型。`plan` 按关键词选择预设组合，不调用模型，也不修改已有工程。
+[需求 Skill](.agents/skills/wishboard/SKILL.md) 默认在对话中整理草案；用户明确要求机器可读结果时，按[候选结果契约](docs/candidate-contract.md)输出 JSON，经 `wishboard candidate` 校验后可交给 `inspect`/`compile`。真实构建仍需另行确认。
 
 > **请勿直接投产或接入锂电池。** 检查通过不代表电路功能、充电安全或机械装配已经验证。三个案例的保存后格式检查仍有错误，见[实测限制](docs/verification.md#实测限制)。
 
@@ -41,17 +41,17 @@ node dist/cli.js compile examples/wish-usb-led/spec.json
 
 | 编号 | 任务 | 复现入口 | 判据 |
 |---|---|---|---|
-| T1 | 将愿望转成规格 | `node dist/cli.js plan "USB-C 红色 LED 指示灯"` | 输出电源和指示灯两个功能块 |
+| T1 | 将愿望转成候选规格 | [候选结果契约](docs/candidate-contract.md) · [ADR-0018](docs/adr/0018-candidate-contract.md) | 用户请求机器可读结果时，Skill 输出候选 JSON；USB-C 指示灯示例经 `candidate` 校验并离线编译，候选只含电源和指示灯两个功能块 |
 | T2 | 生成设计与 BOM | `npm run test:quick` | 三例无路由失败，BOM 数量合计与器件数一致 |
 | T3 | 写入并重开工程 | `npm run test:live` | 骨架检查通过，两次保存均返回布尔 true，重开后文档 ID 匹配 |
 | T4 | 对照设计检查工程 | [读取现场报告](docs/verification.md) | 五项回读通过，官方 PCB 违规和原理图错误为 0，警告单列 |
 | T5 | 拒绝误写与缺测 | `npm test` | 非空目标目录、器件名错配、不完整检查结果均不能通过对应检查 |
 
-异常示例：`node dist/cli.js plan "做一个会飞的机器人"` 应提示无法识别并返回 2。已识别关键词不代表其他条件也被理解。
+异常示例：`node dist/cli.js inspect` 缺少规格路径，应返回 2，不启动 EDA。
 
 ## 按任务查阅
 
-- [从一句愿望生成工程、复现单例](examples/README.md)
+- [从已有规格生成工程、复现单例](examples/README.md)
 - [修改 WishSpec、查参数与单位](docs/blocks.md)
 - [解读证据、排查验收失败](docs/verification.md)
 - [了解设计数据如何写入 EDA](docs/architecture.md)

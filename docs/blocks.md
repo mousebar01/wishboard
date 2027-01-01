@@ -1,6 +1,6 @@
 # WishSpec 与功能块库（v0.1）
 
-从[指示灯规格](../examples/wish-usb-led/spec.json)开始。`plan` 只生成预设组合。`inspect` 展开器件与网络，`compile` 才检查几何并布线。
+从[指示灯规格](../examples/wish-usb-led/spec.json)开始。`wish` 记录原始愿望，实际电路由 `blocks` 指定。机器可读候选结果见[候选结果契约](candidate-contract.md)；功能块采用成熟参考电路而非模型临时发明拓扑的原则见 [ADR-0019](adr/0019-reference-circuit-policy.md)。各功能块的来源和待核实项见[参考电路来源与审查](reference-sources.md)；机器可读记录格式和校验命令也见该页。`inspect` 展开器件与网络，`compile` 才检查几何并布线。
 
 ## WishSpec 核心字段
 
@@ -76,18 +76,3 @@ LED 节点的 RC 平滑是设计意图，呼吸效果和 NE555 供电范围尚�
 
 器件：`R ledR RT0603CRD071KL (C705897)`、`D led 红色LED (C9900005314)`。
 公式：`I_LED ≈ (VBUS - Vf)/R ≈ 3.1 mA`。
-
-## 愿望规划（`wishboard plan`）
-
-规则化规划器把受支持的愿望句子映射为块组合（不依赖 LLM；Agent 可直接产出 WishSpec）：
-
-| 关键词特征 | 块组合 | 默认板框 (mil) |
-|---|---|---|
-| `555` 或 `呼吸` | `usb-c-power` + `li-ion-charger` + `ne555-astable-led` | 2800×1700 |
-| `锂电`/`电池`/`充电`/`TP4056` | `usb-c-power` + `li-ion-charger` | 2200×1400 |
-| `LED`/`指示灯` | `usb-c-power` + `usb-led-indicator` | 1600×1000 |
-| 仅 `USB-C` | `usb-c-power` | 1200×800 |
-
-关键词按表中先后顺序匹配。即使只写“555”，也会选入充电块。规划器不能判断电源是否合适，混合输入中的其他需求可能被忽略。
-
-无法识别时返回 `WISH_UNSUPPORTED` 并以非零退出，不静默生成空工程。

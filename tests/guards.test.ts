@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { compileDesign, expandSpec } from '../dist/compiler.js';
 import { loadGeometry } from '../dist/build.js';
 import { routeBoard, type Footprint, type Obstacle, type RouterPad } from '../dist/router.js';
-import { specFromWish } from '../dist/wish.js';
+import { normalizeSpec } from '../dist/spec.js';
+import { ROOT, readJson } from '../dist/util.js';
 
-const spec = specFromWish('USB-C LED');
+const spec = normalizeSpec(readJson(`${ROOT}/examples/wish-usb-led/spec.json`));
 
 test('block IDs cannot alias local nets after normalization', () => {
   const blocks = ['front-a', 'FRONT_A'].map(id => ({ type: 'usb-c-power', id }));

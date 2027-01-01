@@ -23,35 +23,14 @@ function runCli(args: string[], opts: { cwd?: string } = {}): { status: number; 
 test('CLI --help lists core commands and supported blocks', () => {
   const r = runCli(['--help']);
   assert.equal(r.status, 0);
-  for (const word of ['plan', 'compile', 'build', 'inspect', 'lib refresh', 'usb-led-indicator']) {
+  for (const word of ['demo', 'compile', 'build', 'inspect', 'lib refresh', 'usb-led-indicator']) {
     assert.match(r.stdout, new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   }
 });
 
-test('CLI plan writes a valid WishSpec JSON from a wish sentence', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wishboard-cli-'));
-  const out = path.join(dir, 'spec.json');
-  const r = runCli(['plan', 'Type-C 给单节锂电池充电的 TP4056 充电板', '--out', out, '--name', 'cli-charger']);
-  assert.equal(r.status, 0, r.stderr);
-  const spec = JSON.parse(fs.readFileSync(out, 'utf8')) as { name: string; blocks: { type: string }[] };
-  assert.equal(spec.name, 'cli-charger');
-  assert.deepEqual(spec.blocks.map(b => b.type), ['usb-c-power', 'li-ion-charger']);
-});
-
-test('CLI plan refuses to overwrite an existing file', t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wishboard-plan-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const out = path.join(dir, 'spec.json');
-  fs.writeFileSync(out, 'original');
-  const r = runCli(['plan', '一个 USB-C 供电的红色 LED 指示灯板', '--out', out]);
-  assert.equal(r.status, 1);
-  assert.match(r.stderr, /拒绝覆盖/);
-  assert.equal(fs.readFileSync(out, 'utf8'), 'original');
-});
-
 test('CLI rejects invalid arguments before reading specs or starting live work', () => {
   for (const args of [
-    ['plan', 'LED', '--out'], ['plan', 'LED', '--name', '--out', 'x'],
+    ['compile', 'missing.json', '--out'], ['build', 'missing.json', '--out', '--live'],
     ['compile', 'missing.json', '--out', ''], ['compile', 'missing.json', '--live'],
     ['inspect', 'missing.json', '--out', 'x'], ['inspect', 'missing.json', '--json'],
     ['demo', '--spec', '--live'], ['demo', '--live', '--live'],
@@ -91,10 +70,4 @@ test('CLI compile succeeds for all three example specs (offline)', () => {
     assert.ok(fs.existsSync(path.join(out, 'design.json')));
     assert.ok(fs.existsSync(path.join(out, 'route-report.json')));
   }
-});
-
-test('CLI plan rejects an unsupported wish with a non-zero exit code', () => {
-  const r = runCli(['plan', '做一个会飞的机器人']);
-  assert.notEqual(r.status, 0);
-  assert.match(r.stderr || r.stdout, /无法从愿望中识别|WISH_UNSUPPORTED/);
 });
