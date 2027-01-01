@@ -20,6 +20,9 @@ test('normalizeSpec rejects invalid specs', () => {
   assert.throws(() => normalizeSpec({ name: 'x', wish: 'y', blocks: [{ type: 'usb-c-power' }], board: { width: 0, height: 10, layers: 2 } }), /board\.width/);
   assert.throws(() => normalizeSpec({ name: 'x', wish: 'y', blocks: [{ type: 'usb-c-power' }], board: { width: 10, height: 10, layers: 4 } }), /only 2-layer/);
   assert.throws(() => normalizeSpec({ name: 'x', wish: 'y', blocks: [{ id: 'a', type: 'usb-c-power' }, { id: 'a', type: 'usb-led-indicator' }] }), /duplicate block id/);
+  assert.throws(() => normalizeSpec({ name: 'x', wish: 'y', blocks: [{ type: 'usb-c-power' }], typo: true }), /unknown WishSpec field/);
+  assert.throws(() => normalizeSpec({ name: 'x', wish: 'y', blocks: [{ type: 'usb-c-power' }], board: { width: 10, height: 10, layers: 2, depht: 4 } }), /unknown board field/);
+  assert.throws(() => normalizeSpec({ name: 'x', wish: 'y', blocks: [{ type: 'li-ion-charger', chargeCurrentMa: 100 }] }), /unknown block field/);
 });
 
 test('example specs preserve explicit blocks, origins and constraints', () => {

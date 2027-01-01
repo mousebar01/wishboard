@@ -23,7 +23,9 @@ npm run build
 node dist/cli.js compile examples/wish-usb-led/spec.json
 ```
 
-终端应显示 `6 parts, 16 wires, 24 tracks, 8 vias` 和 `design.json` 路径。同目录还有 `bom.csv` 与 `route-report.json`，其中 `failures` 应为空。重复运行会新建目录。
+终端应显示 `6 parts, 16 wires, 24 tracks, 8 vias` 和 `design.json` 路径。同目录还有 `bom.csv`、`route-report.json` 与 `validation-report.json`，其中 `failures` 应为空。重复运行会新建目录。
+
+机器可读候选样例见 [candidate.json](examples/wish-usb-led/candidate.json)，可先用 `node dist/cli.js candidate examples/wish-usb-led/candidate.json --out <spec.json>` 校验并写出规格，再交给 `validate` / `compile`。候选样例不含布局坐标，因此自动布局后的走线数量和带锁定坐标的示例规格可能不同。
 
 ## 三个复现案例
 
@@ -48,6 +50,15 @@ node dist/cli.js compile examples/wish-usb-led/spec.json
 | T5 | 拒绝误写与缺测 | `npm test` | 非空目标目录、器件名错配、不完整检查结果均不能通过对应检查 |
 
 异常示例：`node dist/cli.js inspect` 缺少规格路径，应返回 2，不启动 EDA。
+
+## 输入与组合检查
+
+```bash
+node dist/cli.js capabilities --json
+node dist/cli.js validate examples/wish-usb-led/spec.json --json
+```
+
+`capabilities` 列出功能块接口和审核状态；`validate` 在布局布线前检查结构、参数和供电组合。当前四个功能块均标记为 `experimental`；严格审核模式为 `validate <spec.json> --require-reviewed`。
 
 ## 按任务查阅
 

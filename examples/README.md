@@ -15,6 +15,16 @@ node dist/cli.js compile "$spec" --out "$run/offline"
 
 检查 `inspect` 输出中的两个功能块、6 个器件和网络。打开 `$run/offline/bom.csv` 核对选型。若输入含电压、预算或尺寸要求，先逐项核对 [WishSpec](../docs/blocks.md)，编译成功不代表所有要求都已满足。
 
+如果从模型或人工生成的候选结果开始，使用已提供的机器可读样例：
+
+```bash
+node dist/cli.js candidate examples/wish-usb-led/candidate.json --out "$run/candidate-spec.json"
+node dist/cli.js validate "$run/candidate-spec.json" --json
+node dist/cli.js compile "$run/candidate-spec.json" --out "$run/candidate-offline"
+```
+
+候选校验会拒绝布局坐标、未知字段和缺少供电来源的组合；输出目录中的 `validation-report.json` 保留警告和限制说明。
+
 ## 连接客户端
 
 1. 安装并打开[嘉立创 EDA 专业版](https://pro.lceda.cn/)，确认系统库可用。将 `lceda-pro` 加入 PATH。若改用 `LCEDA_PRO_CLI`，设为可执行文件绝对路径，并用该路径执行 `doctor`。

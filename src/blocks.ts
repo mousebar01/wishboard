@@ -25,10 +25,30 @@ type PartOptions = { value?: string; polarity?: Record<string, '+' | '-'> };
 export type BlockPart = ReturnType<typeof part>;
 export type Powers = Record<string, 'up' | 'down'>;
 
-type BlockDefinition = {
+export type BlockMaturity = 'experimental' | 'reviewed' | 'eda-verified' | 'hardware-tested';
+export type BlockInterface = {
+  net: string;
+  kind: 'power' | 'battery';
+  voltage?: number;
+};
+export type BlockReview = {
+  status: BlockMaturity;
+  referenceId: string;
+  limitations: string[];
+};
+export type BlockConstraints = {
+  maxInstances?: number;
+};
+export type BlockDefinition = {
   title: string;
   description: string;
   params: Record<string, unknown>;
+  interfaces: {
+    requires: BlockInterface[];
+    provides: BlockInterface[];
+  };
+  constraints: BlockConstraints;
+  review: BlockReview;
   build(params: Record<string, unknown>): {
     parts: BlockPart[];
     powers: Powers;
@@ -56,6 +76,13 @@ export const BLOCK_LIBRARY: Record<string, BlockDefinition> = {
     title: 'USB-C 5V Power Input',
     description: 'USB-C 16P power-only input with 5.1k CC pulldowns and VBUS bulk capacitor.',
     params: { bulkCap: '10uF', ccResistor: '5.1k' },
+    interfaces: { requires: [], provides: [{ net: 'VBUS', kind: 'power', voltage: 5 }] },
+    constraints: { maxInstances: 1 },
+    review: {
+      status: 'experimental',
+      referenceId: 'usb-c-power',
+      limitations: ['USB-IF 条款和独立 ESD 参考块仍待确认。'],
+    },
     build(params) {
       if (params.ccResistor !== '5.1k') throw new Error('usb-c-power: ccResistor only supports 5.1k in v0.1');
       if (params.bulkCap !== '10uF') throw new Error('usb-c-power: bulkCap only supports 10uF in v0.1');
@@ -86,12 +113,20 @@ export const BLOCK_LIBRARY: Record<string, BlockDefinition> = {
     title: 'Single-Cell Li-ion Charger',
     description: 'TP4056 linear 1S Li-ion charger from 5V VBUS, with charge-status LED and battery connector.',
     params: { chargeCurrentMa: 500, batCap: '10uF' },
+    interfaces: {
+      requires: [{ net: 'VBUS', kind: 'power', voltage: 5 }],
+      provides: [{ net: 'VBAT', kind: 'battery' }],
+    },
+    constraints: { maxInstances: 1 },
+    review: {
+      status: 'experimental',
+      referenceId: 'li-ion-charger',
+      limitations: ['NTC、电池保护和完整安全边界尚未关闭。'],
+    },
     build(params) {
-      const ma = Number(params.chargeCurrentMa);
-      if (!Number.isFinite(ma) || ma <= 0) throw new Error('li-ion-charger: chargeCurrentMa must be > 0');
+      if (params.chargeCurrentMa !== 500) throw new Error('li-ion-charger: v0.1 supports chargeCurrentMa=500 (number) only (2.4k PROG)');
       if (params.batCap !== '10uF') throw new Error('li-ion-charger: batCap only supports 10uF in v0.1');
-      const rprogOhm = Math.round(1200 / (ma / 1000));
-      if (rprogOhm !== 2400) throw new Error('li-ion-charger: v0.1 supports chargeCurrentMa=500 (2.4k PROG)');
+      const ma = 500;
       return {
         parts: [
           part('ic', 'U', 'tp4056', {
@@ -128,6 +163,13 @@ export const BLOCK_LIBRARY: Record<string, BlockDefinition> = {
     title: 'USB-C 5V LED Indicator',
     description: 'Always-on 5V power indicator: VBUS through a 1k resistor into a red LED.',
     params: { ledSeries: '1k' },
+    interfaces: { requires: [{ net: 'VBUS', kind: 'power', voltage: 5 }], provides: [] },
+    constraints: {},
+    review: {
+      status: 'experimental',
+      referenceId: 'usb-led-indicator',
+      limitations: ['LED、电阻具体规格和极性数据待补。'],
+    },
     build(params) {
       if (params.ledSeries !== '1k') throw new Error('usb-led-indicator: v0.1 supports ledSeries=1k only');
       return {
@@ -149,6 +191,13 @@ export const BLOCK_LIBRARY: Record<string, BlockDefinition> = {
     params: {
       r1: '100k', r2: '100k', cTiming: '10uF', ledSeries: '1k',
       smoothCap: '100uF', ctrlCap: '10nF', decoupling: '100nF',
+    },
+    interfaces: { requires: [{ net: 'VBAT', kind: 'battery' }], provides: [] },
+    constraints: {},
+    review: {
+      status: 'experimental',
+      referenceId: 'ne555-astable-led',
+      limitations: ['器件供电范围、输出能力和实际呼吸效果尚未验证。'],
     },
     build(params) {
       const requireEq = (key: string, val: string) => {
@@ -202,4 +251,21 @@ export function getBlock(type: string) {
   const b = BLOCK_LIBRARY[type];
   if (!b) throw new Error(`Unsupported block type: ${type}. Supported: ${Object.keys(BLOCK_LIBRARY).join(', ')}`);
   return b;
+}
+
+export function listCapabilities() {
+  return Object.entries(BLOCK_LIBRARY).map(([type, def]) => ({
+    type,
+    title: def.title,
+    description: def.description,
+    status: def.review.status,
+    referenceId: def.review.referenceId,
+    limitations: [...def.review.limitations],
+    interfaces: {
+      requires: def.interfaces.requires.map(item => ({ ...item })),
+      provides: def.interfaces.provides.map(item => ({ ...item })),
+    },
+    constraints: { ...def.constraints },
+    defaults: { ...def.params },
+  }));
 }

@@ -2,7 +2,9 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { compileDesign, expandSpec } from './compiler.js';
-import { normalizeSpec } from './spec.js';
+import { listCapabilities } from './blocks.js';
+import { normalizeSpec, SPEC_VERSION } from './spec.js';
+import { validateDesign } from './validation.js';
 import { buildFromSpec, loadGeometry } from './build.js';
 import { refreshLibrary } from './library.js';
 import { parseCandidateResult } from './candidate.js';
@@ -20,6 +22,10 @@ const HELP = `wishboard — 许愿式硬件开发 CLI
       校验 WishSpec 并打印展开后的器件/网络摘要
   wishboard candidate <result.json> [--out <spec.json>]
       校验候选结果契约；candidate 通过时可写出规范化 WishSpec，clarify/unsupported 只输出结果
+  wishboard capabilities [--json]
+      列出当前功能块、默认参数、接口和审核状态
+  wishboard validate <spec.json> [--json] [--require-reviewed]
+      检查结构、参数和功能块组合（不布局、不启动 EDA）
   wishboard reference <record.json>
       校验机器可读参考记录（来源、事实定位、元件网络和审核状态）
   wishboard lib refresh
@@ -35,30 +41,36 @@ const HELP = `wishboard — 许愿式硬件开发 CLI
 function parseArgs(argv: string[]) {
   const args = [...argv];
   const cmd = args.shift() ?? '';
-  const flags: { live?: boolean; out?: string; spec?: string } = {};
+  const flags: { live?: boolean; out?: string; spec?: string; json?: boolean; requireReviewed?: boolean } = {};
   const pos: string[] = [];
+  const seen = new Set<string>();
   const allowed = new Map([
     ['compile', ['--out']],
     ['candidate', ['--out']],
     ['build', ['--out']],
+    ['capabilities', ['--json']],
+    ['validate', ['--json', '--require-reviewed']],
     ['demo', ['--spec', '--out', '--live']],
   ]).get(cmd) ?? [];
   while (args.length) {
     const a = args.shift() ?? '';
     if (!a.startsWith('-')) {
-      if (!a.trim() || pos.length || !['compile', 'build', 'inspect', 'candidate', 'reference', 'lib'].includes(cmd)) {
+      if (!a.trim() || pos.length || !['compile', 'build', 'inspect', 'candidate', 'reference', 'lib', 'validate'].includes(cmd)) {
         throw new Error(`无效位置参数: ${a}`);
       }
       pos.push(a);
       continue;
     }
     if (!allowed.includes(a)) throw new Error(`${cmd} 不支持参数: ${a}`);
-    const key = a.slice(2);
-    if (Object.hasOwn(flags, key)) throw new Error(`重复参数: ${a}`);
+    if (seen.has(a)) throw new Error(`重复参数: ${a}`);
+    seen.add(a);
     if (a === '--live') flags.live = true;
+    else if (a === '--json') flags.json = true;
+    else if (a === '--require-reviewed') flags.requireReviewed = true;
     else {
       const value = args.shift();
       if (!value?.trim() || value.startsWith('-')) throw new Error(`${a} 缺少参数值`);
+      const key = a.slice(2);
       if (key === 'spec' || key === 'out') flags[key] = value;
     }
   }
@@ -82,9 +94,27 @@ async function main() {
     console.log(`library refreshed: ${r.count} parts → ${r.cachePath}${Object.keys(r.cutouts).length ? ` (cutouts: ${JSON.stringify(r.cutouts)})` : ''}`);
     return 0;
   }
+  if (cmd === 'capabilities') {
+    const blocks = listCapabilities();
+    if (flags.json) console.log(JSON.stringify({ schemaVersion: SPEC_VERSION, blocks }, null, 2));
+    else for (const block of blocks) console.log(`${block.type} [${block.status}] — ${block.description}`);
+    return 0;
+  }
+  if (cmd === 'validate') {
+    if (!pos[0]) { console.error('缺少 <spec.json>'); return 2; }
+    const report = validateDesign(readJson(path.resolve(pos[0])), { requireReviewed: flags.requireReviewed });
+    if (flags.json) console.log(JSON.stringify(report, null, 2));
+    else {
+      const name = report.spec?.name ?? pos[0];
+      console.log(`validate ${name}: ${report.valid ? 'passed' : 'failed'} (${report.errors.length} errors, ${report.warnings.length} warnings)`);
+      for (const item of report.errors) console.error(`ERROR [${item.code}] ${item.message}`);
+      for (const item of report.warnings) console.warn(`WARN [${item.code}] ${item.message}`);
+    }
+    return report.valid ? 0 : 1;
+  }
   if (cmd === 'demo') {
     const geometry = loadGeometry();
-    const specFile = flags.spec ? path.resolve(flags.spec) : path.join(ROOT, 'examples/wish-555-breath/spec.json');
+    const specFile = flags.spec ? path.resolve(flags.spec) : path.join(ROOT, 'examples/wish-usb-led/spec.json');
     const outDir = path.resolve(flags.out || defaultOut(specFile));
     if (flags.live) {
       const { report } = buildFromSpec(specFile, outDir, { geometry });

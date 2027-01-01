@@ -35,7 +35,7 @@ export function parseCandidateResult(raw: unknown): CandidateResult {
     const defaults = strings(raw.defaults, 'defaults', true);
     let spec: WishSpec;
     try {
-      spec = normalizeSpec(raw.spec);
+      spec = normalizeSpec(raw.spec, { allowOrigin: false });
       expandSpec(spec);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

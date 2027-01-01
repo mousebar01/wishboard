@@ -30,8 +30,10 @@ export function netPrefix(id: string) {
   return id.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
 }
 
-export function normalizeSpec(raw: unknown) {
+export function normalizeSpec(raw: unknown, options: { allowOrigin?: boolean } = {}) {
   if (!isRecord(raw)) fail('WishSpec must be a JSON object');
+  const topLevelKeys = ['schemaVersion', 'name', 'title', 'wish', 'requirements', 'board', 'rules', 'blocks', 'locks', 'acceptance'];
+  for (const key of Object.keys(raw)) if (!topLevelKeys.includes(key)) fail(`unknown WishSpec field: ${key}`);
   if (!raw.name || typeof raw.name !== 'string') fail('WishSpec.name is required');
   if (/[/\\]/.test(raw.name) || !raw.name.trim()) fail('invalid project name');
   if (!raw.wish || typeof raw.wish !== 'string') fail('WishSpec.wish is required');
@@ -40,6 +42,11 @@ export function normalizeSpec(raw: unknown) {
   if (raw.schemaVersion !== undefined && raw.schemaVersion !== SPEC_VERSION) fail('unsupported WishSpec.schemaVersion');
   if (raw.title !== undefined && typeof raw.title !== 'string') fail('WishSpec.title must be a string');
   if (raw.board !== undefined && !isRecord(raw.board)) fail('WishSpec.board must be an object');
+  if (isRecord(raw.board)) {
+    for (const key of Object.keys(raw.board)) {
+      if (!['width', 'height', 'layers'].includes(key)) fail(`unknown board field: ${key}`);
+    }
+  }
   if (raw.rules !== undefined && !isRecord(raw.rules)) fail('WishSpec.rules must be an object');
   if (raw.requirements !== undefined && !isRecord(raw.requirements)) fail('WishSpec.requirements must be an object');
   if (raw.locks !== undefined && !Array.isArray(raw.locks)) fail('WishSpec.locks must be an array');
@@ -70,7 +77,9 @@ export function normalizeSpec(raw: unknown) {
     const prefix = netPrefix(id);
     if (prefixes.has(prefix)) fail(`local net prefix collision: ${id}`);
     prefixes.add(prefix);
+    for (const key of Object.keys(b)) if (!['id', 'type', 'params', 'origin'].includes(key)) fail(`${id}.unknown block field: ${key}`);
     if (b.params !== undefined && !isRecord(b.params)) fail(`${id}.params must be an object`);
+    if (b.origin !== undefined && options.allowOrigin === false) fail(`${id}.origin is not allowed in candidate specs`);
     if (b.origin !== undefined && !(Array.isArray(b.origin) && b.origin.length === 2 && b.origin.every(Number.isFinite))) {
       fail(`${id}.origin must be [x, y] in mil`);
     }

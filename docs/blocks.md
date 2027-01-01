@@ -1,6 +1,29 @@
 # WishSpec 与功能块库（v0.1）
 
-从[指示灯规格](../examples/wish-usb-led/spec.json)开始。`wish` 记录原始愿望，实际电路由 `blocks` 指定。机器可读候选结果见[候选结果契约](candidate-contract.md)；功能块采用成熟参考电路而非模型临时发明拓扑的原则见 [ADR-0019](adr/0019-reference-circuit-policy.md)。各功能块的来源和待核实项见[参考电路来源与审查](reference-sources.md)；机器可读记录格式和校验命令也见该页。`inspect` 展开器件与网络，`compile` 才检查几何并布线。
+从[指示灯规格](../examples/wish-usb-led/spec.json)开始。`wish` 记录原始愿望，实际电路由 `blocks` 指定。机器可读候选结果见[候选结果契约](candidate-contract.md)；功能块采用成熟参考电路而非模型临时发明拓扑的原则见 [ADR-0019](adr/0019-reference-circuit-policy.md)。各功能块的来源和待核实项见[参考电路来源与审查](reference-sources.md)；机器可读记录格式和校验命令也见该页。`validate` 检查结构、参数和功能块组合，`inspect` 展开器件与网络，`compile` 才检查几何并布线。
+
+规格对象、板框对象和功能块对象都拒绝未知字段；把参数写错层级（例如把 `chargeCurrentMa` 写在块对象上）会作为错误返回，不会静默回退到默认值。模型候选还不能指定 `origin`，普通 WishSpec 仍可用于手工布局。
+
+## 输入与组合校验
+
+```bash
+node dist/cli.js capabilities --json
+node dist/cli.js validate examples/wish-usb-led/spec.json --json
+node dist/cli.js validate examples/wish-usb-led/spec.json --require-reviewed --json
+```
+
+`capabilities` 输出每个功能块的接口、默认参数、数量限制、来源编号、限制和审核状态。`validate` 只做规格结构、参数构建和功能块组合检查，不创建布局、不写工程、不启动 EDA。`compile` 会在输出目录写入 `validation-report.json`，记录同一组检查结果和实验性功能块警告。
+
+当前功能块接口：
+
+| 功能块 | 需要 | 提供 | 数量限制 | 审核状态 |
+|---|---|---|---|---|
+| `usb-c-power` | — | VBUS 5 V | 1 | `experimental` |
+| `usb-led-indicator` | VBUS 5 V | — | — | `experimental` |
+| `li-ion-charger` | VBUS 5 V | VBAT（电池接口） | 1 | `experimental` |
+| `ne555-astable-led` | VBAT（电池接口） | — | — | `experimental` |
+
+缺少供电来源、电压接口不匹配、多个功能块声明提供同一电源或超过实例限制时，`validate`、`candidate` 校验和 `compile` 都会在布线前失败。实验性功能块会给出 `BLOCK_EXPERIMENTAL` 警告；`--require-reviewed` 可禁止实验性块。当前四个块均未完成完整人工审核和硬件验证，因此不会声称它们满足正式审核准入。
 
 ## WishSpec 核心字段
 

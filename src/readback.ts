@@ -202,6 +202,7 @@ export function compareReadback(design: Design, rawReload: unknown) {
         }
         byDesignator.set(des, comp);
       }
+      const expectedRefs = new Set(design.parts.map(part => part.id));
       for (const part of design.parts) {
         const comp = byDesignator.get(part.id);
         if (!comp) { netlist.missingComponents.push(part.id); continue; }
@@ -213,6 +214,14 @@ export function compareReadback(design: Design, rawReload: unknown) {
           const actNet = row.net;
           if (actNet !== expNet) netlist.mismatches.push({ ref: part.id, pin, expected: expNet, actual: actNet });
         }
+        for (const [pin, row] of Object.entries(pins)) {
+          if (!Object.hasOwn(expPins, pin)) {
+            netlist.mismatches.push({ ref: part.id, pin, error: 'unexpected pin in netlist', actual: isRecord(row) ? row.net : row });
+          }
+        }
+      }
+      for (const ref of byDesignator.keys()) {
+        if (!expectedRefs.has(ref)) netlist.mismatches.push({ ref, error: 'unexpected component in netlist' });
       }
       netlist.pass = netlist.mismatches.length === 0 && netlist.missingComponents.length === 0;
     }

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "0.1",
+  "kind": "candidate",
+  "spec": {
+    "schemaVersion": "0.1",
+    "name": "wish-usb-led",
+    "title": "一个 USB-C 供电的红色 LED 指示灯板",
+    "wish": "一个 USB-C 供电的红色 LED 指示灯板",
+    "requirements": {
+      "power": {
+        "input": "USB-C 5V"
+      },
+      "functions": [
+        "type-c-5v-input",
+        "5v-led-indicator"
+      ]
+    },
+    "board": {
+      "width": 1600,
+      "height": 1000,
+      "layers": 2
+    },
+    "blocks": [
+      {
+        "id": "usb_c",
+        "type": "usb-c-power",
+        "params": {
+          "bulkCap": "10uF",
+          "ccResistor": "5.1k"
+        }
+      },
+      {
+        "id": "usb_led_indicator",
+        "type": "usb-led-indicator",
+        "params": {
+          "ledSeries": "1k"
+        }
+      }
+    ]
+  },
+  "defaults": [
+    "1 kΩ 限流电阻为功能块默认值，不是用户指定值。",
+    "板框尺寸和元器件布局为当前编译器的默认方案，生成前需确认。"
+  ]
+}

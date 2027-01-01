@@ -42,6 +42,8 @@ test('readback distinguishes empty evidence from missing, invalid or duplicated 
   assert.equal(read({ components: [component, component] }).components.pass, false);
   assert.equal(read({ components: [{ ...component, pads: [{ num: '1' }] }] }).components.pass, false);
   assert.equal(read({ checks: checks({ a: entry, b: entry }) }).netlist.pass, false);
+  assert.equal(read({ checks: checks({ a: entry, b: { props: { Designator: 'R9' }, pinInfoMap: {} } }) }).netlist.pass, false);
+  assert.equal(read({ checks: checks({ a: { ...entry, pinInfoMap: { 1: { net: '' }, 2: { net: 'GND' } } } }) }).netlist.pass, false);
   assert.equal(read({ checks: checks({ a: { ...entry, pinInfoMap: { 1: {} } } }) }).netlist.pass, false);
   for (const key of ['tracks', 'vias'] as const) {
     assert.equal(read({ [key]: undefined })[key].pass, false);

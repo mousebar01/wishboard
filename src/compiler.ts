@@ -4,6 +4,7 @@ import { getBlock, type BlockPart, type Powers } from './blocks.js';
 import { netPrefix, normalizeSpec, type WishSpec } from './spec.js';
 import type { BBox, Cutout, Geometry, Placement, Point } from './geometry.js';
 import { routeBoard, type Footprint, type RouterPad } from './router.js';
+import { validateBlockComposition } from './validation.js';
 import { writeJson } from './util.js';
 
 type Part = Omit<BlockPart, 'prefix' | 'key'> & { id: string };
@@ -25,6 +26,10 @@ function mapNet(net: string, blockId: string) {
 
 export function expandSpec(input: unknown) {
   const spec = normalizeSpec(input);
+  const composition = validateBlockComposition(spec);
+  if (!composition.valid) {
+    throw Object.assign(new Error(composition.errors.map(item => item.message).join('; ')), { code: 'DESIGN_INVALID' });
+  }
   const counters: Record<string, number> = {};
   const nextRef = (prefix: string) => {
     if (!prefix) fail('part prefix is required');
@@ -321,6 +326,7 @@ function absoluteFootprints(expanded: Expanded, geometry: Geometry, pcbPlace: Pl
 export function compileDesign(inputSpec: unknown, outDir: string | null, opts: { geometry: Geometry }) {
   const expanded = expandSpec(inputSpec);
   const { spec, parts, blocks, powers } = expanded;
+  const validation = validateBlockComposition(expanded.spec);
   const geometry = opts?.geometry;
   if (!geometry) fail('compileDesign: geometry map is required (from official library resolution or cache)');
   validatePartPins(expanded, geometry);
@@ -377,11 +383,12 @@ export function compileDesign(inputSpec: unknown, outDir: string | null, opts: {
       tracks: routed.tracks.length,
       vias: routed.vias.length,
     });
+    writeJson(path.join(outDir, 'validation-report.json'), validation);
     const csv = [
       'Designators,Quantity,Value,Device,LCSC',
       ...bom.map(r => [r.designators, r.quantity, r.value, r.device, r.lcsc].map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v)).join(',')),
     ].join('\n') + '\n';
     fs.writeFileSync(path.join(outDir, 'bom.csv'), csv, 'utf8');
   }
-  return { spec, expanded, design, route: routed, geometry };
+  return { spec, expanded, design, route: routed, geometry, validation };
 }

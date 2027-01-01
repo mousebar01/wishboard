@@ -49,7 +49,36 @@ test('CLI demo defaults to offline compilation outside the repo', t => {
   const r = runCli(['demo', '--out', 'offline'], { cwd: dir });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /demo offline/);
+  assert.match(r.stdout, /6 parts/);
   assert.ok(fs.existsSync(path.join(dir, 'offline', 'design.json')));
+  assert.ok(fs.existsSync(path.join(dir, 'offline', 'validation-report.json')));
+});
+
+test('CLI capabilities and validate expose review and composition diagnostics', t => {
+  const caps = runCli(['capabilities', '--json']);
+  assert.equal(caps.status, 0, caps.stderr);
+  const listed = JSON.parse(caps.stdout) as { blocks: { type: string; status: string; interfaces: { provides: unknown[]; requires: unknown[] } }[] };
+  assert.ok(listed.blocks.some(block => block.type === 'usb-led-indicator' && block.status === 'experimental' && block.interfaces.requires.length === 1));
+
+  const valid = runCli(['validate', path.join(ROOT, 'examples', 'wish-usb-led', 'spec.json'), '--json']);
+  assert.equal(valid.status, 0, valid.stderr);
+  const validReport = JSON.parse(valid.stdout) as { valid: boolean; warnings: { code: string }[] };
+  assert.equal(validReport.valid, true);
+  assert.ok(validReport.warnings.some(item => item.code === 'BLOCK_EXPERIMENTAL'));
+
+  const reviewed = runCli(['validate', path.join(ROOT, 'examples', 'wish-usb-led', 'spec.json'), '--require-reviewed', '--json']);
+  assert.equal(reviewed.status, 1);
+  assert.match(reviewed.stdout, /BLOCK_NOT_REVIEWED/);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wishboard-validate-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const invalid = path.join(dir, 'invalid.json');
+  fs.writeFileSync(invalid, JSON.stringify({ name: 'missing-power', wish: '指示灯', blocks: [{ type: 'usb-led-indicator' }] }));
+  const missing = runCli(['validate', invalid, '--json']);
+  assert.equal(missing.status, 1);
+  const missingReport = JSON.parse(missing.stdout) as { errors: { code: string }[] };
+  assert.ok(missingReport.errors.some(item => item.code === 'INTERFACE_REQUIRED_MISSING'));
+  assert.equal(runCli(['validate']).status, 2);
 });
 
 test('CLI inspect prints expanded parts, nets and formulas', () => {
